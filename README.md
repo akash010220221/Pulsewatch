@@ -62,6 +62,22 @@ The checker runs inside the Express server. For each active monitor it requests 
 
 Server code is in `server/src`: `routes` validate requests, `controllers` build responses, `services` hold the logic and `models` define the data.
 
+## API
+All routes start with `/api`. Everything except signup, login, logout, health and public status needs the login cookie. Errors look like `{ "error": "...", "fields": { } }`, where `fields` appears only for invalid input.
+
+| Method and path | Purpose |
+|---|---|
+| `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout` | Create an account, log in, log out |
+| `GET /auth/me` | The logged-in user |
+| `GET /monitors`, `POST /monitors` | List or add monitors |
+| `GET`, `PATCH`, `DELETE /monitors/:id` | Read, edit, pause or delete a monitor |
+| `GET /monitors/:id/stats?range=24h` | Uptime, response time and chart points. Range is `24h`, `7d` or `30d`. |
+| `GET /incidents?status=&monitorId=&page=` | List incidents, newest first |
+| `POST /incidents/:id/acknowledge` | Acknowledge an open incident |
+| `GET /dashboard` | Totals for the account |
+| `GET /status/:slug` | Public status page data |
+| `GET /health` | Whether the API and database are working |
+
 ## How the figures are calculated
 
 | Figure | Meaning |
