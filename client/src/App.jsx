@@ -1,19 +1,31 @@
-import { useEffect, useState } from 'react';
+import { lazy } from 'react';
+import { Route, Routes } from 'react-router';
+import Layout from './components/Layout.jsx';
+import RequireAuth from './components/RequireAuth.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Incidents from './pages/Incidents.jsx';
+import Login from './pages/Login.jsx';
+import NotFound from './pages/NotFound.jsx';
+import PublicStatus from './pages/PublicStatus.jsx';
+import Signup from './pages/Signup.jsx';
+
+// Loaded when first opened, because it brings in the large chart library.
+const MonitorDetail = lazy(() => import('./pages/MonitorDetail.jsx'));
 
 export default function App() {
-  const [status, setStatus] = useState('checking…');
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then((data) => setStatus(data.status))
-      .catch(() => setStatus('unreachable'));
-  }, []);
-
   return (
-    <main>
-      <h1>PulseWatch</h1>
-      <p>API status: {status}</p>
-    </main>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route path="/status/:slug" element={<PublicStatus />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/monitors/:id" element={<MonitorDetail />} />
+          <Route path="/incidents" element={<Incidents />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Routes>
   );
 }
