@@ -5,6 +5,7 @@ import app from '../src/app.js';
 import Check from '../src/models/Check.js';
 import Incident from '../src/models/Incident.js';
 import Monitor from '../src/models/Monitor.js';
+import { MAX_MONITORS_PER_USER } from '../src/services/monitorService.js';
 import { useTestDatabase } from './helpers/db.js';
 import { createUser } from './helpers/users.js';
 
@@ -83,6 +84,30 @@ describe('create', () => {
       expect((await createMonitor(ana.agent, { ...input, url })).url).toBe(url);
     },
   );
+});
+
+describe('monitor limit', () => {
+  const addMonitors = (owner, count) =>
+    Monitor.insertMany(Array.from({ length: count }, () => ({ ...input, userId: owner.user.id })));
+
+  it('refuses a monitor over the limit, for that user only', async () => {
+    await addMonitors(ana, MAX_MONITORS_PER_USER - 1);
+    await createMonitor();
+
+    const res = await ana.agent.post('/api/monitors').send(input);
+    expect(res.status).toBe(409);
+    expect(res.body.error).toContain(`${MAX_MONITORS_PER_USER}`);
+    expect(await Monitor.countDocuments({ userId: ana.user.id })).toBe(MAX_MONITORS_PER_USER);
+    await createMonitor(bob.agent);
+  });
+
+  it('holds when requests arrive at the same time', async () => {
+    await addMonitors(ana, MAX_MONITORS_PER_USER - 1);
+    await Promise.all(
+      Array.from({ length: 5 }, () => ana.agent.post('/api/monitors').send(input)),
+    );
+    expect(await Monitor.countDocuments()).toBeLessThanOrEqual(MAX_MONITORS_PER_USER);
+  });
 });
 
 describe('list', () => {

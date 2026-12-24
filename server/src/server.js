@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import mongoose from 'mongoose';
 import app from './app.js';
 import { env } from './config/env.js';
@@ -12,9 +13,15 @@ try {
   process.exit(1);
 }
 
-const server = app.listen(env.port, () => {
-  console.log(`API listening on port ${env.port}`);
-});
+const server = app.listen(env.port);
+try {
+  // Rejects if the server cannot start, for example because the port is in use.
+  await once(server, 'listening');
+} catch (err) {
+  console.error('Could not start the API:', err.message);
+  process.exit(1);
+}
+console.log(`API listening on port ${env.port}`);
 
 const stopChecks = scheduleChecks();
 

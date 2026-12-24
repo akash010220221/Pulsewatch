@@ -9,7 +9,8 @@ export default function MonitorForm({ monitor, onDone }) {
   const save = useMutation({
     mutationFn: (values) =>
       monitor ? api.patch(`/monitors/${monitor.id}`, values) : api.post('/monitors', values),
-    onSuccess: () => {
+    onSuccess: ({ monitor: saved }) => {
+      queryClient.setQueryData(['monitors', saved.id], saved);
       queryClient.invalidateQueries();
       onDone();
     },

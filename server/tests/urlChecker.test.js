@@ -1,4 +1,5 @@
 import http from 'node:http';
+import net from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { checkUrl } from '../src/services/urlChecker.js';
 
@@ -100,6 +101,23 @@ describe('results', () => {
     ['/redirect-to-file', 'Redirected to an unsupported URL'],
   ])('%s fails with "%s"', async (path, error) => {
     expect(await check(path)).toEqual(failure(error));
+  });
+
+  it('fails instead of hanging when a server answers with a protocol upgrade', async () => {
+    const upgrader = net.createServer((socket) => {
+      socket.on('error', () => {});
+      socket.once('data', () =>
+        socket.write('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: x\r\n\r\n'),
+      );
+    });
+    await new Promise((resolve) => upgrader.listen(0, '127.0.0.1', resolve));
+    try {
+      const url = `http://127.0.0.1:${upgrader.address().port}`;
+      const result = await Promise.race([checkUrl(url, { isAllowed, timeoutMs: 300 }), wait(1500)]);
+      expect(result).toEqual(failure('Connection closed unexpectedly'));
+    } finally {
+      upgrader.close();
+    }
   });
 
   it('reports connection, DNS and TLS failures', async () => {

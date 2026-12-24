@@ -103,6 +103,17 @@ describe('public status', () => {
     expect(res.body.state).toBe(overall);
   });
 
+  it.each([
+    ['down', 'down', { ...checked, consecutiveFailures: 1 }],
+    ['down', 'down', {}],
+    ['paused', 'unknown', { ...checked, isActive: false }],
+  ])('with an open incident, shows %s and the page as %s', async (state, overall, fields) => {
+    await addIncident(await addMonitor(ana, 'Shop', fields));
+    const res = await getStatus();
+    expect(res.body.monitors[0].state).toBe(state);
+    expect(res.body.state).toBe(overall);
+  });
+
   it('shows the 10 most recent incidents', async () => {
     const shop = await addMonitor(ana, 'Shop', checked);
     for (let n = 0; n < 12; n++) {

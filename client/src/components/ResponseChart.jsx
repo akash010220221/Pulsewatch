@@ -52,13 +52,22 @@ function timeTicks(start, end, stepHours) {
 
 function ChartTooltip({ active, payload }) {
   const point = payload?.[0]?.payload;
-  if (!active || !point) return null;
+  // The entries added for gaps have no uptime.
+  if (!active || point?.uptime === undefined) return null;
   return (
     <div className="chart-tooltip">
       <strong>{formatResponseTime(point.averageResponseMs)}</strong>
       <span>Uptime {formatUptime(point.uptime)}</span>
       <span className="muted">{formatDateTime(point.at)}</span>
     </div>
+  );
+}
+
+// Where every check failed there is a tooltip, but no value to put a dot on.
+function hoveredPoint({ cx, cy }) {
+  if (!Number.isFinite(cy)) return null;
+  return (
+    <circle cx={cx} cy={cy} r={4} fill="var(--series)" stroke="var(--surface)" strokeWidth={2} />
   );
 }
 
@@ -100,18 +109,24 @@ export default function ResponseChart({ range, points, end }) {
             tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
             tickLine={false}
           />
-          <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'var(--axis)' }} />
+          {/* filterNull would hide the tooltip where every check failed. */}
+          <Tooltip
+            content={<ChartTooltip />}
+            cursor={{ stroke: 'var(--axis)' }}
+            filterNull={false}
+          />
           <Line
             dataKey="averageResponseMs"
             name="Average response time"
             stroke="var(--series)"
             strokeWidth={2}
             dot={lonePoint}
-            activeDot={{ r: 4, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }}
+            activeDot={hoveredPoint}
             isAnimationActive={false}
           />
         </LineChart>
       </ResponsiveContainer>
+      <p className="muted">Gaps are times with no successful checks.</p>
       <details>
         <summary>Show as a table</summary>
         <div className="table-scroll chart-table">

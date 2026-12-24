@@ -4,6 +4,7 @@ import Check from '../src/models/Check.js';
 import Incident from '../src/models/Incident.js';
 import Monitor from '../src/models/Monitor.js';
 import { recordResult } from '../src/services/incidentService.js';
+import { updateMonitor } from '../src/services/monitorService.js';
 import { useTestDatabase } from './helpers/db.js';
 
 useTestDatabase();
@@ -107,6 +108,36 @@ describe('recovery', () => {
     const incidents = await Incident.find().sort({ _id: 1 });
     expect(incidents.map((incident) => incident.status)).toEqual(['resolved', 'open']);
     expect(incidents[0].resolvedAt).toEqual(minute(9));
+  });
+
+  it('keeps the acknowledged time', async () => {
+    await record(down, down, down);
+    await Incident.updateOne({}, { acknowledgedAt: minute(5) });
+    await record(down, up);
+    expect(await Incident.find()).toMatchObject([
+      { status: 'resolved', acknowledgedAt: minute(5) },
+    ]);
+  });
+
+  it('waits for a success after a pause and resume', async () => {
+    await record(down, down, down);
+    const { userId, id } = monitor;
+    await updateMonitor(userId, id, { isActive: false });
+    await record(up);
+    await updateMonitor(userId, id, { isActive: true });
+    expect(await Incident.countDocuments({ status: 'open' })).toBe(1);
+
+    await record(up);
+    expect(await Incident.find()).toMatchObject([{ status: 'resolved' }]);
+  });
+
+  it('resolves when a new URL works', async () => {
+    await record(down, down, down);
+    const changed = await updateMonitor(monitor.userId, monitor.id, { url: 'https://b.test/' });
+    expect(await Incident.countDocuments({ status: 'open' })).toBe(1);
+
+    await recordResult(changed, up);
+    expect(await Incident.find()).toMatchObject([{ status: 'resolved' }]);
   });
 
   it("does not touch another monitor's incident", async () => {

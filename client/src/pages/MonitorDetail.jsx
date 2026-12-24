@@ -24,11 +24,20 @@ function MonitorHeader({ monitor }) {
   const queryClient = useQueryClient();
   const toggle = useMutation({
     mutationFn: () => api.patch(`/monitors/${monitor.id}`, { isActive: !monitor.isActive }),
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: ({ monitor: saved }) => {
+      queryClient.setQueryData(['monitors', saved.id], saved);
+      queryClient.invalidateQueries();
+    },
   });
   const remove = useMutation({
     mutationFn: () => api.delete(`/monitors/${monitor.id}`),
-    onSuccess: () => navigate('/', { replace: true }),
+    onSuccess: () => {
+      // Otherwise the dashboard would list it until its next refresh.
+      queryClient.setQueryData(['monitors'], (list) =>
+        list?.filter(({ id }) => id !== monitor.id),
+      );
+      navigate('/', { replace: true });
+    },
   });
   const error = toggle.error ?? remove.error;
 

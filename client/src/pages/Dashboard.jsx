@@ -18,7 +18,7 @@ function describeCounts({ total, ...states }) {
 
 function Summary({ stats }) {
   return (
-    <dl className="stats">
+    <dl className="stats stats-summary">
       <StatTile
         label="Monitors"
         value={stats.monitors.total}

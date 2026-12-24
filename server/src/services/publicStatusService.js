@@ -6,8 +6,13 @@ import { getDailyStats } from './statsService.js';
 
 const MAX_INCIDENTS = 10;
 
-// One or two failures are not a confirmed outage, so visitors still see "up".
-const publicState = (monitor) => (monitor.state === 'failing' ? 'up' : monitor.state);
+function publicState(monitor, hasOpenIncident) {
+  if (monitor.state === 'paused') return 'paused';
+  // After a URL change the failure count restarts while the incident is still open.
+  if (hasOpenIncident) return 'down';
+  // One or two failures are not a confirmed outage, so visitors still see "up".
+  return monitor.state === 'failing' ? 'up' : monitor.state;
+}
 
 function overallState(states) {
   if (states.includes('down')) return 'down';
@@ -25,20 +30,22 @@ export async function getPublicStatus(statusSlug) {
     _id: 1,
   });
   const names = new Map(monitors.map((monitor) => [monitor.id, monitor.name]));
-  const [dailyStats, incidents] = await Promise.all([
+  const filter = { userId: user._id, monitorId: { $in: [...names.keys()] } };
+  const [dailyStats, incidents, openIncidents] = await Promise.all([
     getDailyStats(monitors),
-    Incident.find({ userId: user._id, monitorId: { $in: [...names.keys()] } })
-      .sort({ openedAt: -1, _id: -1 })
-      .limit(MAX_INCIDENTS),
+    Incident.find(filter).sort({ openedAt: -1, _id: -1 }).limit(MAX_INCIDENTS),
+    Incident.find({ ...filter, status: 'open' }).select('monitorId'),
   ]);
+  const withOpenIncident = new Set(openIncidents.map(({ monitorId }) => monitorId.toString()));
+  const publicMonitors = monitors.map((monitor) => ({
+    name: monitor.name,
+    state: publicState(monitor, withOpenIncident.has(monitor.id)),
+    uptime24h: dailyStats(monitor).uptime,
+  }));
 
   return {
-    state: overallState(monitors.map(publicState)),
-    monitors: monitors.map((monitor) => ({
-      name: monitor.name,
-      state: publicState(monitor),
-      uptime24h: dailyStats(monitor).uptime,
-    })),
+    state: overallState(publicMonitors.map((monitor) => monitor.state)),
+    monitors: publicMonitors,
     incidents: incidents.map((incident) => ({
       monitorName: names.get(incident.monitorId.toString()),
       openedAt: incident.openedAt,

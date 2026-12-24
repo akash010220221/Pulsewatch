@@ -56,6 +56,9 @@ function request(url, { lookup, isAllowed, signal }) {
       },
     );
     req.on('error', reject);
+    // Some replies, such as a protocol upgrade, close the request with no response
+    // and no error. Without this the check would never end and block all later runs.
+    req.on('close', () => reject(new CheckError(ERROR_MESSAGES.ECONNRESET)));
   });
 }
 

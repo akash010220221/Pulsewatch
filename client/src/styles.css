@@ -236,6 +236,13 @@ input[aria-invalid='true'] {
   margin: 0;
 }
 
+/* The dashboard's six tiles form two full rows. Narrower screens keep the layout above. */
+@media (min-width: 40rem) {
+  .stats-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .stat {
   padding: 1rem;
 }
