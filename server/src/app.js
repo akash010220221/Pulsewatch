@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
 import healthRoutes from './routes/health.js';
+import incidentRoutes from './routes/incidents.js';
 import monitorRoutes from './routes/monitors.js';
 
 const app = express();
@@ -18,6 +19,7 @@ app.use(cookieParser());
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/monitors', monitorRoutes);
+app.use('/api/incidents', incidentRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
