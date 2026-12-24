@@ -37,6 +37,13 @@ Open http://localhost:8080. Stop with `docker compose down`. Data is kept in a D
 
 `compose.yaml` uses MongoDB 7.0 because MongoDB 8 does not start on some recent Linux kernels.
 
+## Try it
+1. Create an account and add `https://example.com`. It shows **Up** within about a minute.
+2. Add `https://nope.invalid`. After 3 failed checks it shows **Down** and an incident opens.
+3. Open **Incidents** and acknowledge it.
+4. Edit that monitor and change its URL to `https://example.com`. The incident resolves on the next check.
+5. Tick **Show on the public status page** for a monitor, then open the status page from the dashboard.
+
 ## Settings
 Set these in `.env`.
 
