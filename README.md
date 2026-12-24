@@ -118,7 +118,35 @@ MTTA and MTTR cover incidents opened in the last 30 days. Incidents not yet ackn
 - **Claude Code** created the initial skeleton (Docker, base Express and React apps, CI) and the prompts in `docs/CODE0_PROMPTS.md`. It operated the Code0 panel, and it reviewed and tested each phase. It also wrote the later interface redesign directly, without Code0: the landing page, sidebar, dialogs, uptime bars, styles and dark mode colours.
 - **Code0** planned the features and built them in phases: accounts, monitors, the checker and incidents, statistics and the public status API, the React app, and this documentation.
 
-### My Code0 activities
-<!-- TODO (project owner): replace this section with your own 3 to 5 activities and screenshots. Use docs/CODE0_LOG.md for notes. -->
+### Code0 activities
+Claude Code ran the checks described below: it read the code, ran the tests and used the app in Docker and in a browser.
 
-> **To be completed by the project owner:** 3 to 5 Code0 activities, with screenshots.
+#### 1. Planning the application
+- **Task:** Turn the idea into a design before writing any code.
+- **How Code0 helped:** It proposed the MongoDB models, indexes, API routes and React pages, split into 16 tasks and 6 phases. It also listed its assumptions, such as "paused time does not count towards uptime".
+- **Checked:** The full plan was compared with the assignment before it was approved.
+- **Outcome:** The features were built in the order of this plan, one reviewed commit for each phase.
+
+#### 2. Accounts and login
+- **Task:** Build signup, login, logout and protected routes.
+- **How Code0 helped:** It wrote the user model, bcrypt password hashing, the JWT cookie, Zod validation, rate limits and the tests.
+- **Checked:** All 28 server tests passed. Signup, login, logout, a wrong password and invalid input were also tried in Docker.
+- **Outcome:** Working accounts. One problem came up: the test database package began downloading a MongoDB version that does not run on the development machine. Claude Code found the cause, and Code0 pinned version 7.0.50 in `server/package.json`.
+
+#### 3. Uptime checker and incidents
+- **Task:** Check every active URL each minute and record each outage once.
+- **How Code0 helped:** It wrote the URL checker, the blocking of private addresses, the scheduler and the incident logic. A partial unique index in MongoDB allows only one open incident for each monitor.
+- **Checked:** All 155 server tests passed. A test site was then broken and repaired in Docker. The incident opened on the third failure, the fourth failure did not open another, and it closed on recovery.
+- **Outcome:** The core feature works from the first failure to recovery.
+
+#### 4. Statistics and the public status API
+- **Task:** Calculate uptime, response times, MTTA and MTTR, and share status without exposing private data.
+- **How Code0 helped:** It wrote the MongoDB aggregations, the dashboard and chart data, and the public status route.
+- **Checked:** All 178 server tests passed. One confirms that the public response contains no URLs, emails or IDs, and a browser test repeated this on the finished page.
+- **Outcome:** The dashboard, charts and public status page all use these routes.
+
+#### 5. Finding and fixing a serious bug
+- **Task:** Review the finished app for bugs and security problems.
+- **How Code0 helped:** It found that a site answering with `101 Switching Protocols` left a check waiting forever, which stopped checks for every user. Earlier tests and Claude Code's review had missed this. Code0 reproduced it with a failing test, then fixed it in `server/src/services/urlChecker.js`.
+- **Checked:** All 187 server tests passed, including the new one, and the full browser test was run again.
+- **Outcome:** An unusual reply now counts as a failed check and cannot block the others.
