@@ -12,3 +12,6 @@ jobs:
       - run: npm ci && npm test
         working-directory: server
       - run: docker compose build
+        env:
+          # Compose needs a value even to build. It is not stored in the images.
+          JWT_SECRET: placeholder-for-build-only-0123456789

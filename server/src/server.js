@@ -4,8 +4,10 @@ import { env } from './config/env.js';
 
 try {
   await mongoose.connect(env.mongoUri);
+  // Wait for the unique indexes before accepting requests.
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 } catch (err) {
-  console.error('Could not connect to MongoDB:', err.message);
+  console.error('Could not prepare MongoDB:', err.message);
   process.exit(1);
 }
 

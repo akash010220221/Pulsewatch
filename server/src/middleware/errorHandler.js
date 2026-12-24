@@ -7,6 +7,10 @@ export function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
 
   const status = err.status || 500;
-  if (status >= 500) console.error(err);
-  res.status(status).json({ error: status >= 500 ? 'Internal server error' : err.message });
+  if (status >= 500) {
+    console.error(err);
+    return res.status(status).json({ error: 'Internal server error' });
+  }
+  // JSON leaves out `fields` when it is undefined.
+  res.status(status).json({ error: err.message, fields: err.fields });
 }
