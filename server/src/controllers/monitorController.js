@@ -1,4 +1,5 @@
 import * as monitorService from '../services/monitorService.js';
+import { getDailyStats } from '../services/statsService.js';
 
 function toResponse(monitor) {
   return {
@@ -17,7 +18,13 @@ function toResponse(monitor) {
 
 export async function list(req, res) {
   const monitors = await monitorService.listMonitors(req.userId);
-  res.json({ monitors: monitors.map(toResponse) });
+  const dailyStats = await getDailyStats(monitors);
+  res.json({
+    monitors: monitors.map((monitor) => ({
+      ...toResponse(monitor),
+      last24h: dailyStats(monitor),
+    })),
+  });
 }
 
 export async function create(req, res) {

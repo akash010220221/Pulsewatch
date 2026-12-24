@@ -2,9 +2,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import * as monitorController from '../controllers/monitorController.js';
+import * as statsController from '../controllers/statsController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireValidId } from '../middleware/requireValidId.js';
 import { validate } from '../middleware/validate.js';
+import { RANGE_NAMES } from '../services/statsService.js';
 import { isPublicAddress, literalAddress } from '../utils/ipAddress.js';
 
 const name = z
@@ -45,6 +47,10 @@ const updateBody = z
   .partial()
   .refine((changes) => Object.keys(changes).length > 0, 'Nothing to update');
 
+const statsQuery = z.object({
+  range: z.enum(RANGE_NAMES, `Range must be one of: ${RANGE_NAMES.join(', ')}`).default('24h'),
+});
+
 const router = Router();
 
 router.use(requireAuth);
@@ -55,5 +61,6 @@ router.post('/', validate({ body: createBody }), monitorController.create);
 router.get('/:id', monitorController.read);
 router.patch('/:id', validate({ body: updateBody }), monitorController.update);
 router.delete('/:id', monitorController.remove);
+router.get('/:id/stats', validate({ query: statsQuery }), statsController.monitorStats);
 
 export default router;

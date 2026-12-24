@@ -7,6 +7,6 @@ export function limitRequests({ minutes, max }) {
     limit: max,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: 'Too many attempts. Please try again later.' },
+    message: { error: 'Too many requests. Please try again later.' },
   });
 }
