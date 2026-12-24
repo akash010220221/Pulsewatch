@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api.js';
 import { useMe } from '../auth.js';
+import CopyStatusLink from '../components/CopyStatusLink.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import Icon from '../components/Icon.jsx';
 import MonitorForm from '../components/MonitorForm.jsx';
 import QueryState from '../components/QueryState.jsx';
 import StateBadge from '../components/StateBadge.jsx';
@@ -45,16 +48,23 @@ function Summary({ stats }) {
   );
 }
 
-function MonitorTable({ monitors }) {
-  if (monitors.length === 0) {
-    return (
-      <p className="card">
-        No monitors yet. Add a URL and PulseWatch will check it every minute.
-      </p>
-    );
-  }
+function OutageAlert({ stats }) {
+  const { down } = stats.monitors;
+  if (down === 0) return null;
   return (
-    <div className="card table-scroll">
+    <div className="notice" role="alert">
+      <span>
+        <Icon name="alert" />
+        <strong>{down === 1 ? '1 monitor is down' : `${down} monitors are down`}</strong>
+      </span>
+      <Link to="/incidents?status=open">View open incidents</Link>
+    </div>
+  );
+}
+
+function MonitorTable({ monitors }) {
+  return (
+    <div className="table-card responsive">
       <table>
         <thead>
           <tr>
@@ -68,20 +78,84 @@ function MonitorTable({ monitors }) {
         <tbody>
           {monitors.map((monitor) => (
             <tr key={monitor.id}>
-              <td>
+              <td data-label="Status">
                 <StateBadge state={monitor.state} />
               </td>
-              <td>
+              <td data-label="Name" className="long-text">
                 <Link to={`/monitors/${monitor.id}`}>{monitor.name}</Link>
               </td>
-              <td>{formatUptime(monitor.last24h.uptime)}</td>
-              <td>{formatResponseTime(monitor.last24h.averageResponseMs)}</td>
-              <td>{monitor.lastCheckedAt ? formatDateTime(monitor.lastCheckedAt) : 'Not yet'}</td>
+              <td data-label="Uptime (24h)">{formatUptime(monitor.last24h.uptime)}</td>
+              <td data-label="Response (24h)">
+                {formatResponseTime(monitor.last24h.averageResponseMs)}
+              </td>
+              <td data-label="Last checked">
+                {monitor.lastCheckedAt ? formatDateTime(monitor.lastCheckedAt) : 'Not yet'}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+const STATE_FILTERS = ['up', 'failing', 'down', 'pending', 'paused'];
+
+function MonitorList({ monitors, onAdd }) {
+  const [search, setSearch] = useState('');
+  const [state, setState] = useState('');
+
+  if (monitors.length === 0) {
+    return (
+      <EmptyState
+        title="No monitors yet"
+        action={
+          <button type="button" className="primary" onClick={onAdd}>
+            <Icon name="plus" /> Add your first monitor
+          </button>
+        }
+      >
+        Add the address of a website or API. PulseWatch checks it every minute and opens an
+        incident after 3 failed checks in a row.
+      </EmptyState>
+    );
+  }
+
+  const text = search.trim().toLowerCase();
+  const shown = monitors.filter(
+    (monitor) =>
+      (!state || monitor.state === state) &&
+      (monitor.name.toLowerCase().includes(text) || monitor.url.toLowerCase().includes(text)),
+  );
+  return (
+    <>
+      <div className="filters">
+        <input
+          type="search"
+          aria-label="Search monitors"
+          placeholder="Search by name or URL"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <select
+          aria-label="Filter by status"
+          value={state}
+          onChange={(event) => setState(event.target.value)}
+        >
+          <option value="">All statuses</option>
+          {STATE_FILTERS.map((value) => (
+            <option key={value} value={value}>
+              {value[0].toUpperCase() + value.slice(1)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {shown.length > 0 ? (
+        <MonitorTable monitors={shown} />
+      ) : (
+        <EmptyState title="No matching monitors">Try another search or status.</EmptyState>
+      )}
+    </>
   );
 }
 
@@ -100,19 +174,26 @@ export default function Dashboard() {
       <div className="row spread">
         <h1>Dashboard</h1>
         <div className="row">
-          {user && <Link to={`/status/${user.statusSlug}`}>View public status page</Link>}
-          {!isAdding && (
-            <button type="button" className="primary" onClick={() => setIsAdding(true)}>
-              Add monitor
-            </button>
-          )}
+          {user && <CopyStatusLink slug={user.statusSlug} />}
+          <button type="button" className="primary" onClick={() => setIsAdding(true)}>
+            <Icon name="plus" /> Add monitor
+          </button>
         </div>
       </div>
       {isAdding && <MonitorForm onDone={() => setIsAdding(false)} />}
-      <QueryState query={dashboard}>{(stats) => <Summary stats={stats} />}</QueryState>
+      <QueryState query={dashboard} height={220}>
+        {(stats) => (
+          <>
+            <OutageAlert stats={stats} />
+            <Summary stats={stats} />
+          </>
+        )}
+      </QueryState>
       <section className="stack">
         <h2>Monitors</h2>
-        <QueryState query={monitors}>{(list) => <MonitorTable monitors={list} />}</QueryState>
+        <QueryState query={monitors} height={240}>
+          {(list) => <MonitorList monitors={list} onAdd={() => setIsAdding(true)} />}
+        </QueryState>
       </section>
     </>
   );

@@ -1,9 +1,16 @@
 // The API sends null when there is no data, which is different from zero.
 const NO_DATA = 'No data';
 
-const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const SHORT = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' };
+const thisYear = new Intl.DateTimeFormat(undefined, SHORT);
+const otherYear = new Intl.DateTimeFormat(undefined, { ...SHORT, year: 'numeric' });
 
-export const formatDateTime = (value) => dateTime.format(new Date(value));
+// Leaves out the year when it is the current one, to keep tables narrow.
+export function formatDateTime(value) {
+  const date = new Date(value);
+  const isThisYear = date.getFullYear() === new Date().getFullYear();
+  return (isThisYear ? thisYear : otherYear).format(date);
+}
 
 export const formatUptime = (percent) => (percent === null ? NO_DATA : `${percent}%`);
 

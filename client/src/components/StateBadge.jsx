@@ -1,24 +1,24 @@
+import Icon from './Icon.jsx';
+
 // Every state has an icon and a word, so color is never the only signal.
 const STATES = {
   // Monitors
-  up: { icon: '✓', label: 'Up', tone: 'good' },
-  failing: { icon: '!', label: 'Failing', tone: 'warning' },
-  down: { icon: '✕', label: 'Down', tone: 'critical' },
-  pending: { icon: '…', label: 'Pending', tone: 'neutral' },
-  paused: { icon: '–', label: 'Paused', tone: 'neutral' },
+  up: { icon: 'check', label: 'Up', tone: 'good' },
+  failing: { icon: 'alert', label: 'Failing', tone: 'warning' },
+  down: { icon: 'close', label: 'Down', tone: 'critical' },
+  pending: { icon: 'dots', label: 'Pending', tone: 'neutral' },
+  paused: { icon: 'pause', label: 'Paused', tone: 'neutral' },
   // Incidents
-  open: { icon: '!', label: 'Open', tone: 'critical' },
-  acknowledged: { icon: '!', label: 'Acknowledged', tone: 'warning' },
-  resolved: { icon: '✓', label: 'Resolved', tone: 'good' },
+  open: { icon: 'alert', label: 'Open', tone: 'critical' },
+  acknowledged: { icon: 'alert', label: 'Acknowledged', tone: 'warning' },
+  resolved: { icon: 'check', label: 'Resolved', tone: 'good' },
 };
 
 export default function StateBadge({ state }) {
   const { icon, label, tone } = STATES[state];
   return (
-    <span className="badge">
-      <span className={`badge-icon ${tone}`} aria-hidden="true">
-        {icon}
-      </span>
+    <span className={`badge ${tone}`}>
+      <Icon name={icon} size={14} />
       {label}
     </span>
   );

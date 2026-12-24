@@ -1,0 +1,140 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.brand svg {
+  color: var(--accent);
+}
+
+/* The signed-in app: a sidebar on wide screens, a top bar with a menu on small ones */
+.app {
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.sidebar {
+  display: none;
+  gap: var(--space-6);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.sidebar.is-open {
+  display: grid;
+}
+
+.sidebar > .brand {
+  display: none;
+}
+
+.sidebar nav {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sidebar nav a:hover {
+  background: var(--surface-sunken);
+}
+
+.sidebar nav a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.count {
+  margin-left: auto;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--critical-soft);
+  color: var(--critical-text);
+  font-size: 0.8125rem;
+}
+
+.account {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.account button {
+  justify-content: flex-start;
+  padding: 0 var(--space-3);
+}
+
+.account p {
+  padding: 0 var(--space-3);
+}
+
+.page {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  width: 100%;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-12);
+}
+
+@media (min-width: 60rem) {
+  .app {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .topbar {
+    display: none;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100vh;
+    padding: var(--space-6) var(--space-4) var(--space-4);
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+  }
+
+  .sidebar > .brand {
+    display: inline-flex;
+    padding: 0 var(--space-3);
+  }
+
+  .sidebar nav {
+    align-content: start;
+  }
+
+  .page {
+    padding: var(--space-8) var(--space-8) var(--space-16);
+  }
+}

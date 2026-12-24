@@ -1,30 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { api } from '../api.js';
+import EmptyState from '../components/EmptyState.jsx';
+import Icon from '../components/Icon.jsx';
 import QueryState from '../components/QueryState.jsx';
 import StateBadge from '../components/StateBadge.jsx';
 import { formatDateTime, formatDuration, formatUptime } from '../format.js';
 import { usePageTitle } from '../usePageTitle.js';
 
 const SUMMARIES = {
-  up: { badge: 'up', text: 'No outages right now' },
-  down: { badge: 'down', text: 'Some services are down' },
-  unknown: { badge: 'pending', text: 'No current status' },
+  up: { icon: 'check', text: 'No outages right now' },
+  down: { icon: 'alert', text: 'Some services are down' },
+  unknown: { icon: 'dots', text: 'No current status' },
 };
 
 function StatusContent({ status }) {
   const summary = SUMMARIES[status.state];
   return (
     <>
-      <div className="card row">
-        <StateBadge state={summary.badge} />
-        <strong>{summary.text}</strong>
-      </div>
+      <p className={`status-banner ${status.state}`}>
+        <Icon name={summary.icon} size={26} />
+        {summary.text}
+      </p>
 
       <section className="stack">
         <h2>Services</h2>
         {status.monitors.length > 0 ? (
-          <div className="card table-scroll">
+          <div className="table-card">
             <table>
               <thead>
                 <tr>
@@ -48,14 +50,14 @@ function StatusContent({ status }) {
             </table>
           </div>
         ) : (
-          <p className="card">No services are shown on this page yet.</p>
+          <EmptyState title="No services yet">The owner has not added any to this page.</EmptyState>
         )}
       </section>
 
       <section className="stack">
         <h2>Recent incidents</h2>
         {status.incidents.length > 0 ? (
-          <ul className="card stack incident-list">
+          <ul className="table-card divided">
             {status.incidents.map(({ monitorName, openedAt, resolvedAt }, index) => (
               <li key={index}>
                 <div className="row">
@@ -72,7 +74,7 @@ function StatusContent({ status }) {
             ))}
           </ul>
         ) : (
-          <p className="card">No incidents reported.</p>
+          <EmptyState title="No incidents">Nothing has been reported for these services.</EmptyState>
         )}
       </section>
     </>
@@ -88,14 +90,18 @@ export default function PublicStatus() {
   });
 
   return (
-    <main className="page">
+    <main className="page status-page">
       <h1>Service status</h1>
       {status.error?.status === 404 ? (
         <p className="card">This status page does not exist. Check the link and try again.</p>
       ) : (
-        <QueryState query={status}>{(data) => <StatusContent status={data} />}</QueryState>
+        <QueryState query={status} height={360}>
+          {(data) => <StatusContent status={data} />}
+        </QueryState>
       )}
-      <footer className="muted">Powered by PulseWatch</footer>
+      <footer className="muted small">
+        Updated every 30 seconds. Powered by <Link to="/">PulseWatch</Link>
+      </footer>
     </main>
   );
 }

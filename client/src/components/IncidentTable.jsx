@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { api } from '../api.js';
 import { formatDateTime, formatDuration } from '../format.js';
 import StateBadge from './StateBadge.jsx';
+import { useToast } from './Toast.jsx';
 
 function incidentState({ status, acknowledgedAt }) {
   return status === 'open' && acknowledgedAt ? 'acknowledged' : status;
@@ -10,8 +11,10 @@ function incidentState({ status, acknowledgedAt }) {
 
 function Acknowledgement({ incident }) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const acknowledge = useMutation({
     mutationFn: () => api.post(`/incidents/${incident.id}/acknowledge`),
+    onSuccess: () => toast('Incident acknowledged'),
     // Refreshes after an error too, because the incident may have just been resolved.
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['incidents'] });
@@ -40,9 +43,14 @@ function Acknowledgement({ incident }) {
   );
 }
 
+function Duration({ incident }) {
+  const end = incident.resolvedAt ? new Date(incident.resolvedAt) : new Date();
+  return formatDuration(end - new Date(incident.openedAt));
+}
+
 export default function IncidentTable({ incidents, showMonitor = false }) {
   return (
-    <div className="card table-scroll">
+    <div className="table-card responsive">
       <table>
         <thead>
           <tr>
@@ -52,16 +60,17 @@ export default function IncidentTable({ incidents, showMonitor = false }) {
             <th scope="col">Opened</th>
             <th scope="col">Acknowledged</th>
             <th scope="col">Resolved</th>
+            <th scope="col">Duration</th>
           </tr>
         </thead>
         <tbody>
           {incidents.map((incident) => (
             <tr key={incident.id}>
-              <td>
+              <td data-label="Status">
                 <StateBadge state={incidentState(incident)} />
               </td>
               {showMonitor && (
-                <td>
+                <td data-label="Monitor">
                   {incident.monitor ? (
                     <Link to={`/monitors/${incident.monitor.id}`}>{incident.monitor.name}</Link>
                   ) : (
@@ -69,22 +78,20 @@ export default function IncidentTable({ incidents, showMonitor = false }) {
                   )}
                 </td>
               )}
-              <td>{incident.cause}</td>
-              <td>{formatDateTime(incident.openedAt)}</td>
-              <td>
+              <td data-label="Cause">{incident.cause}</td>
+              <td data-label="Opened">{formatDateTime(incident.openedAt)}</td>
+              <td data-label="Acknowledged">
                 <Acknowledgement incident={incident} />
               </td>
-              <td>
+              <td data-label="Resolved">
                 {incident.resolvedAt ? (
-                  <>
-                    {formatDateTime(incident.resolvedAt)}{' '}
-                    <span className="muted">
-                      (after {formatDuration(new Date(incident.resolvedAt) - new Date(incident.openedAt))})
-                    </span>
-                  </>
+                  formatDateTime(incident.resolvedAt)
                 ) : (
                   <span className="muted">Ongoing</span>
                 )}
+              </td>
+              <td data-label="Duration">
+                <Duration incident={incident} />
               </td>
             </tr>
           ))}

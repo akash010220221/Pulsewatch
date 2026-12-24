@@ -2,24 +2,32 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '../api.js';
+import Dialog from '../components/Dialog.jsx';
+import EmptyState from '../components/EmptyState.jsx';
 import IncidentTable from '../components/IncidentTable.jsx';
 import MonitorForm from '../components/MonitorForm.jsx';
 import QueryState from '../components/QueryState.jsx';
 import ResponseChart from '../components/ResponseChart.jsx';
 import StateBadge from '../components/StateBadge.jsx';
 import StatTile from '../components/StatTile.jsx';
+import { useToast } from '../components/Toast.jsx';
+import UptimeBar from '../components/UptimeBar.jsx';
 import { formatDateTime, formatResponseTime, formatUptime } from '../format.js';
 import { usePageTitle } from '../usePageTitle.js';
 
+const DAY = 24 * 60 * 60 * 1000;
+
 const RANGES = [
-  ['24h', '24 hours'],
-  ['7d', '7 days'],
-  ['30d', '30 days'],
+  ['24h', '24 hours', DAY],
+  ['7d', '7 days', 7 * DAY],
+  ['30d', '30 days', 30 * DAY],
 ];
 
 function MonitorHeader({ monitor }) {
   usePageTitle(monitor.name);
   const [isEditing, setIsEditing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toggle = useMutation({
@@ -27,6 +35,7 @@ function MonitorHeader({ monitor }) {
     onSuccess: ({ monitor: saved }) => {
       queryClient.setQueryData(['monitors', saved.id], saved);
       queryClient.invalidateQueries();
+      toast(saved.isActive ? 'Monitor resumed' : 'Monitor paused');
     },
   });
   const remove = useMutation({
@@ -36,44 +45,35 @@ function MonitorHeader({ monitor }) {
       queryClient.setQueryData(['monitors'], (list) =>
         list?.filter(({ id }) => id !== monitor.id),
       );
-      navigate('/', { replace: true });
+      toast('Monitor deleted');
+      navigate('/dashboard', { replace: true });
     },
   });
-  const error = toggle.error ?? remove.error;
-
-  function handleDelete() {
-    const question = `Delete "${monitor.name}" with all its checks and incidents? This cannot be undone.`;
-    if (window.confirm(question)) remove.mutate();
-  }
-
   return (
     <>
       <div className="row spread">
         <div>
-          <h1>{monitor.name}</h1>
+          <div className="row">
+            <h1>{monitor.name}</h1>
+            <StateBadge state={monitor.state} />
+          </div>
           <a href={monitor.url} target="_blank" rel="noreferrer" className="long-text">
             {monitor.url}
           </a>
         </div>
         <div className="row">
-          <button type="button" onClick={() => setIsEditing(true)} disabled={isEditing}>
+          <button type="button" onClick={() => setIsEditing(true)}>
             Edit
           </button>
           <button type="button" onClick={() => toggle.mutate()} disabled={toggle.isPending}>
             {monitor.isActive ? 'Pause' : 'Resume'}
           </button>
-          <button
-            type="button"
-            className="danger"
-            onClick={handleDelete}
-            disabled={remove.isPending}
-          >
+          <button type="button" className="danger" onClick={() => setIsDeleting(true)}>
             Delete
           </button>
         </div>
       </div>
       <div className="row">
-        <StateBadge state={monitor.state} />
         <span className="muted">
           {monitor.lastCheckedAt
             ? `Last checked ${formatDateTime(monitor.lastCheckedAt)}`
@@ -81,18 +81,45 @@ function MonitorHeader({ monitor }) {
         </span>
         {monitor.lastError && <span>Last error: {monitor.lastError}</span>}
       </div>
-      {error && (
+      {toggle.error && (
         <p className="error-text" role="alert">
-          {error.message}
+          {toggle.error.message}
         </p>
       )}
       {isEditing && <MonitorForm monitor={monitor} onDone={() => setIsEditing(false)} />}
+      {isDeleting && (
+        <Dialog title="Delete this monitor?" onClose={() => setIsDeleting(false)}>
+          <p>
+            <strong>{monitor.name}</strong> will be deleted with all its checks and incidents. This
+            cannot be undone.
+          </p>
+          {remove.error && (
+            <p className="error-text" role="alert">
+              {remove.error.message}
+            </p>
+          )}
+          <div className="row">
+            <button
+              type="button"
+              className="danger"
+              onClick={() => remove.mutate()}
+              disabled={remove.isPending}
+            >
+              {remove.isPending ? 'Deleting…' : 'Delete monitor'}
+            </button>
+            <button type="button" data-autofocus onClick={() => setIsDeleting(false)}>
+              Keep it
+            </button>
+          </div>
+        </Dialog>
+      )}
     </>
   );
 }
 
 function MonitorStats({ monitorId }) {
   const [range, setRange] = useState('24h');
+  const lengthOf = (name) => RANGES.find(([value]) => value === name)[2];
   const stats = useQuery({
     queryKey: ['monitors', monitorId, 'stats', range],
     queryFn: async () => {
@@ -105,19 +132,21 @@ function MonitorStats({ monitorId }) {
 
   return (
     <section className="stack">
-      <div className="row" role="group" aria-label="Time range">
-        {RANGES.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={range === value}
-            onClick={() => setRange(value)}
-          >
-            {label}
-          </button>
-        ))}
+      <div>
+        <div className="segments" role="group" aria-label="Time range">
+          {RANGES.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={range === value}
+              onClick={() => setRange(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
-      <QueryState query={stats}>
+      <QueryState query={stats} height={480}>
         {(data) => (
           <div className={`stack ${stats.isPlaceholderData ? 'is-loading' : ''}`}>
             <dl className="stats">
@@ -128,6 +157,21 @@ function MonitorStats({ monitorId }) {
                 note="Successful checks only"
               />
             </dl>
+            {data.points.length > 0 && (
+              <div className="card stack">
+                <h2>Uptime history</h2>
+                <UptimeBar
+                  points={data.points}
+                  start={data.loadedAt - lengthOf(data.range)}
+                  end={data.loadedAt}
+                  uptime={data.uptime}
+                />
+                <p className="muted small">
+                  Oldest to newest. Green: every check passed. Amber: some failed. Red: all failed.
+                  Grey: no checks.
+                </p>
+              </div>
+            )}
             <div className="card stack">
               <h2>Response time</h2>
               {data.points.length > 0 ? (
@@ -156,7 +200,9 @@ function MonitorIncidents({ monitorId }) {
           data.incidents.length > 0 ? (
             <IncidentTable incidents={data.incidents} />
           ) : (
-            <p className="card">No incidents for this monitor.</p>
+            <EmptyState title="No incidents">
+              One opens here if this monitor fails 3 checks in a row.
+            </EmptyState>
           )
         }
       </QueryState>
@@ -176,13 +222,13 @@ export default function MonitorDetail() {
       <>
         <h1>Monitor not found</h1>
         <p>
-          It may have been deleted. <Link to="/">Go to the dashboard</Link>
+          It may have been deleted. <Link to="/dashboard">Go to the dashboard</Link>
         </p>
       </>
     );
   }
   return (
-    <QueryState query={monitor}>
+    <QueryState query={monitor} height={400}>
       {(data) => (
         <>
           <MonitorHeader monitor={data} />

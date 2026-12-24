@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { api } from '../api.js';
+import EmptyState from '../components/EmptyState.jsx';
 import IncidentTable from '../components/IncidentTable.jsx';
 import QueryState from '../components/QueryState.jsx';
 import { usePageTitle } from '../usePageTitle.js';
@@ -40,19 +41,21 @@ export default function Incidents() {
   return (
     <>
       <h1>Incidents</h1>
-      <div className="row" role="group" aria-label="Filter by status">
-        {FILTERS.map(([value, label]) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={status === value}
-            onClick={() => setParams(toQuery(value, 1))}
-          >
-            {label}
-          </button>
-        ))}
+      <div>
+        <div className="segments" role="group" aria-label="Filter by status">
+          {FILTERS.map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={status === value}
+              onClick={() => setParams(toQuery(value, 1))}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
-      <QueryState query={incidents}>
+      <QueryState query={incidents} height={240}>
         {(data) => {
           const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
           return (
@@ -60,9 +63,9 @@ export default function Incidents() {
               {data.incidents.length > 0 ? (
                 <IncidentTable incidents={data.incidents} showMonitor />
               ) : (
-                <p className="card">
-                  {data.total > 0 ? 'There is nothing on this page.' : EMPTY_MESSAGES[status]}
-                </p>
+                <EmptyState title={data.total > 0 ? 'Nothing on this page' : 'All quiet'}>
+                  {data.total > 0 ? 'Go back to see newer incidents.' : EMPTY_MESSAGES[status]}
+                </EmptyState>
               )}
               {(pages > 1 || page > 1) && (
                 <nav className="row" aria-label="Pages">

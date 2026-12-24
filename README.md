@@ -42,7 +42,7 @@ Open http://localhost:8080. Stop with `docker compose down`. Data is kept in a D
 2. Add `https://nope.invalid`. After 3 failed checks it shows **Down** and an incident opens.
 3. Open **Incidents** and acknowledge it.
 4. Edit that monitor and change its URL to `https://example.com`. The incident resolves on the next check.
-5. Tick **Show on the public status page** for a monitor, then open the status page from the dashboard.
+5. Tick **Show on the public status page** for a monitor, then open **Status page** from the sidebar.
 
 ## Settings
 Set these in `.env`.
@@ -115,7 +115,7 @@ MTTA and MTTR cover incidents opened in the last 30 days. Incidents not yet ackn
 - There are no email or chat alerts, and no password reset.
 
 ## AI development experience
-- **Claude Code** created the initial skeleton (Docker, base Express and React apps, CI) and the prompts in `docs/CODE0_PROMPTS.md`. It operated the Code0 panel, and it reviewed and tested each phase.
+- **Claude Code** created the initial skeleton (Docker, base Express and React apps, CI) and the prompts in `docs/CODE0_PROMPTS.md`. It operated the Code0 panel, and it reviewed and tested each phase. It also wrote the later interface redesign directly, without Code0: the landing page, sidebar, dialogs, uptime bars, styles and dark mode colours.
 - **Code0** planned the features and built them in phases: accounts, monitors, the checker and incidents, statistics and the public status API, the React app, and this documentation.
 
 ### My Code0 activities

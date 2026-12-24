@@ -1,0 +1,78 @@
+/* Every colour and size used in the app. Dark mode changes only this file. */
+:root {
+  color-scheme: light dark;
+
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --surface-sunken: #eef0f4;
+  --text: #161a22;
+  --text-muted: #5a6272;
+  --border: #dfe3ea;
+  --border-strong: #868e9d;
+
+  --accent: #2b50c8;
+  --accent-hover: #213f9f;
+  --accent-soft: #e9eefc;
+  --on-accent: #ffffff;
+
+  /* Status only. The text colours meet WCAG AA on their soft backgrounds. */
+  --good: #1f9254;
+  --good-text: #14693b;
+  --good-soft: #e3f4ea;
+  --warning: #d9930d;
+  --warning-text: #80520a;
+  --warning-soft: #fcf1d9;
+  --critical: #cf3535;
+  --critical-text: #a72323;
+  --critical-soft: #fcebeb;
+
+  /* Chart */
+  --series: #2b50c8;
+  --grid: #e6e9ef;
+  --axis: #b4bbc8;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4.5rem;
+
+  --radius: 8px;
+  --radius-large: 12px;
+  --shadow: 0 8px 30px rgba(22, 26, 34, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f1218;
+    --surface: #181c24;
+    --surface-sunken: #222733;
+    --text: #eceff4;
+    --text-muted: #a0a8b8;
+    --border: #2b313d;
+    --border-strong: #6d7687;
+
+    --accent: #92abff;
+    --accent-hover: #b0c2ff;
+    --accent-soft: #222c4b;
+    --on-accent: #10162b;
+
+    --good: #3fbf7a;
+    --good-text: #7bdca6;
+    --good-soft: #16301f;
+    --warning: #e9ae3a;
+    --warning-text: #f2c668;
+    --warning-soft: #352811;
+    --critical: #ee6666;
+    --critical-text: #ff9e9e;
+    --critical-soft: #3a1b1d;
+
+    --series: #92abff;
+    --grid: #282e3a;
+    --axis: #4a5264;
+    --shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  }
+}
